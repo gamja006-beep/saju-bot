@@ -157,6 +157,51 @@ def _attach_ten_gods(pillars):
         p["hidden_stems"] = _hidden_stems(p.get("zhi"), day_gan)
 
 
+def _dae_un(ec_ym, gender_norm, has_time, uncertain):
+    """대운(大運) 결정형 계산. 반드시 연·월주 EightChar(ec_ym)에서만, sect=2 로 계산한다.
+
+    - 방향(순행/역행)·간지 배열은 연·월주 기준이라 출생시간 없이도 확정된다(배열은 월주 기준 순/역).
+    - 기운(시작 연·월·시작나이)은 출생시간이 있을 때만 생성한다(없으면 start=None, 각 대운 start_age 생략).
+    - index 0(기운 전 빈 stub)은 제외하고 실제 첫 대운부터 반환한다.
+    - 절입 경계 등 확인 필요(uncertain)이거나 출생시간 미상이면 confirmation_required=True.
+    - ec(진태양시 일·시주 객체)는 섞지 않는다. 정확도는 기존과 동일 NOT_VERIFIED.
+    """
+    gender_code = 1 if gender_norm == "남" else 0
+    yun = ec_ym.getYun(gender_code, 2)  # sect=2 명시(엔진 자시 규약과 일치)
+    forward = yun.isForward()
+    periods = []
+    for d in yun.getDaYun(9)[1:]:  # [1:] = index0(빈 stub) 제외, 첫 대운부터
+        gz = d.getGanZhi()
+        if not gz:
+            continue
+        item = {
+            "ganzhi": gz, "gan": gz[0], "zhi": gz[1],
+            "gan_ko": GAN_KO.get(gz[0], ""), "zhi_ko": ZHI_KO.get(gz[1], ""),
+        }
+        if has_time:
+            item["start_age"] = d.getStartAge()
+            item["start_year"] = d.getStartYear()
+        periods.append(item)
+    out = {
+        "direction": "forward" if forward else "reverse",
+        "direction_ko": "순행" if forward else "역행",
+        "source": "ec_ym(sect=2)",
+        "verification": "NOT_VERIFIED",
+        "confirmation_required": bool(uncertain) or (not has_time),
+        "periods": periods,
+    }
+    if has_time:
+        out["start"] = {
+            "years": yun.getStartYear(),
+            "months": yun.getStartMonth(),
+            "first_start_age": periods[0]["start_age"] if periods else None,
+        }
+    else:
+        # 출생시간 미상: 시작나이·기운 시점 미생성(방향·배열만 내부 참고).
+        out["start"] = None
+    return out
+
+
 class SajuInputError(ValueError):
     """사용자 입력 오류. 라우트 계층에서 HTTP 400으로 변환한다."""
 
@@ -359,6 +404,12 @@ def compute_saju(calendar="solar", birth_date=None, birth_time=None, gender=None
     # 최종 확정된 pillars(23시 sect·진태양시 반영)의 일간 기준으로 십신·지장간을 덧붙인다.
     _attach_ten_gods(pillars)
 
+    # 대운: 연·월주 EightChar(ec_ym)에서만 sect=2 로 계산(일·시주 ec 미혼입). 절입/시간 경계면 확인 필요.
+    dae_un = _dae_un(
+        ec_ym, norm_gender, has_time,
+        uncertain=bool(jieqi_boundary) or needs_confirmation or bool(boundary_warning),
+    )
+
     lunar_text = "음력 %d년 %d월%s %d일" % (
         lunar_y, lunar_m, "(윤달)" if lunar_leap else "", lunar_d,
     )
@@ -399,6 +450,7 @@ def compute_saju(calendar="solar", birth_date=None, birth_time=None, gender=None
         "time_correction": time_correction,
         "needs_confirmation": needs_confirmation,
         "pillars": pillars,
+        "dae_un": dae_un,
         "boundary_warning": boundary_warning,
         "jieqi_boundary": jieqi_boundary,
         "accuracy_note": (

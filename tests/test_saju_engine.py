@@ -1514,6 +1514,78 @@ class TenGodHiddenStemTest(unittest.TestCase):
         self.assertEqual(a, b)
 
 
+class DaeUnTest(unittest.TestCase):
+    """대운(大運) 결정형 계산 — ec_ym·sect=2, 양남음녀, 월주 기준 배열."""
+
+    def _du(self, *a, **k):
+        return compute_saju(*a, **k)["dae_un"]
+
+    def test_direction_yangnam_eumnyeo(self):
+        # 양년(1984 甲子) 남=순행/여=역행, 음년(1985 乙丑) 남=역행/여=순행.
+        self.assertEqual(self._du("solar", "1984-06-15", "10:00", "남", longitude=127.0)["direction_ko"], "순행")
+        self.assertEqual(self._du("solar", "1984-06-15", "10:00", "여", longitude=127.0)["direction_ko"], "역행")
+        self.assertEqual(self._du("solar", "1985-06-15", "10:00", "남", longitude=127.0)["direction_ko"], "역행")
+        self.assertEqual(self._du("solar", "1985-06-15", "10:00", "여", longitude=127.0)["direction_ko"], "순행")
+
+    def test_arrangement_from_month_pillar(self):
+        # 월주 庚午 기준: 순행 첫 대운 辛未, 역행 첫 대운 己巳.
+        fwd = self._du("solar", "1984-06-15", "10:00", "남", longitude=127.0)
+        rev = self._du("solar", "1984-06-15", "10:00", "여", longitude=127.0)
+        self.assertEqual(fwd["periods"][0]["ganzhi"], "辛未")
+        self.assertEqual(rev["periods"][0]["ganzhi"], "己巳")
+        # 순행은 60갑자 전진, 역행은 후진
+        self.assertEqual([p["ganzhi"] for p in fwd["periods"][:3]], ["辛未", "壬申", "癸酉"])
+        self.assertEqual([p["ganzhi"] for p in rev["periods"][:3]], ["己巳", "戊辰", "丁卯"])
+
+    def test_empty_stub_excluded_first_is_real(self):
+        du = self._du("solar", "1984-06-15", "10:00", "남", longitude=127.0)
+        self.assertTrue(du["periods"])
+        self.assertTrue(all(p["ganzhi"] for p in du["periods"]))   # stub("") 제외
+        self.assertEqual(du["periods"][0]["start_age"], 8)         # 첫 실제 대운
+
+    def test_start_age_present_when_time_known(self):
+        du = self._du("solar", "1984-06-15", "10:00", "남", longitude=127.0)
+        self.assertIsNotNone(du["start"])
+        self.assertEqual(du["start"]["first_start_age"], 8)
+        self.assertIn("start_age", du["periods"][0])
+
+    def test_time_unknown_no_start_age(self):
+        du = self._du("solar", "1990-05-15", None, "여")
+        self.assertIsNone(du["start"])                       # 기운 시점 미생성
+        self.assertTrue(du["periods"])                       # 방향·배열은 제공
+        for p in du["periods"]:
+            self.assertNotIn("start_age", p)
+        self.assertTrue(du["confirmation_required"])         # 시간 미상 -> 확인 필요
+
+    def test_boundary_sets_confirmation_required(self):
+        # 23시 경계 -> boundary_warning -> 확인 필요.
+        du = self._du("solar", "1990-05-15", "23:30", "남", longitude=127.0)
+        self.assertTrue(du["confirmation_required"])
+
+    def test_uses_ec_ym_sect2_not_day_time_object(self):
+        # 엔진 대운이 ec_ym.getYun(gender,2) 와 정확히 일치하고, 일·시(ec) 기준이 아님을 확인.
+        import datetime as _dt
+        from lunar_python import Solar
+        import saju_engine as _E
+        sy, sm, sd, hh, mm = 1990, 5, 15, 23, 30
+        c = _E._to_jieqi_instant(sy, sm, sd, hh, mm)
+        ec_ym = Solar.fromYmdHms(c.year, c.month, c.day, c.hour, c.minute, c.second).getLunar().getEightChar()
+        yun2 = ec_ym.getYun(1, 2)  # 남=1, sect=2
+        expect = [d.getGanZhi() for d in yun2.getDaYun(9)[1:] if d.getGanZhi()]
+        du = self._du("solar", "%04d-%02d-%02d" % (sy, sm, sd), "%02d:%02d" % (hh, mm), "남", longitude=127.0)
+        self.assertEqual([p["ganzhi"] for p in du["periods"]], expect)
+        self.assertEqual(du["source"], "ec_ym(sect=2)")
+
+    def test_deterministic(self):
+        a = self._du("solar", "1984-06-15", "10:00", "남", longitude=127.0)
+        b = self._du("solar", "1984-06-15", "10:00", "남", longitude=127.0)
+        self.assertEqual(a, b)
+
+    def test_not_verified_flag(self):
+        du = self._du("solar", "1984-06-15", "10:00", "남", longitude=127.0)
+        self.assertEqual(du["verification"], "NOT_VERIFIED")
+
+
 class HealthRevisionTest(unittest.TestCase):
     """/health 의 배포 식별값(revision) — RAILWAY_GIT_COMMIT_SHA 기반."""
 

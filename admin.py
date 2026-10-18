@@ -446,6 +446,34 @@ def _build_report_package(order, payload):
                 zhi_label, _txt(p.get("zhi")), _hidden_stems_text(p.get("hidden_stems"))))
     A("")
 
+    # 4-2. 대운(大運): 결정형 내부 해석 근거. 고객 본문 비노출(쉬운말로만 반영). 제공값만 사용.
+    A("4-2. 대운(大運) — 결정형 내부 해석 근거(고객 본문·요약·표 비노출, 재계산 금지)")
+    if saju is None:
+        A("- " + saju_error)
+    else:
+        du = saju.get("dae_un") or {}
+        A("- 방향: " + (du.get("direction_ko") or _NA))
+        st = du.get("start")
+        if st:
+            fa = st.get("first_start_age")
+            A("- 기운: %d년 %d개월 (첫 대운 시작 %s세)" % (
+                st.get("years", 0), st.get("months", 0),
+                fa if fa is not None else "-"))
+        else:
+            A("- 기운: 출생시간 미상 — 시작 시점·시작나이 미제공(방향·배열만 내부 참고)")
+        periods = du.get("periods") or []
+
+        def _dae_un_item(p):
+            ko = _txt(p.get("gan_ko")) + _txt(p.get("zhi_ko"))
+            head = "%s(%s)" % (_txt(p.get("ganzhi")), ko) if ko else _txt(p.get("ganzhi"))
+            return ("%s세 %s" % (p["start_age"], head)) if "start_age" in p else head
+
+        A("- 대운 배열: " + (" · ".join(_dae_un_item(p) for p in periods) if periods else _NA))
+        if du.get("confirmation_required"):
+            A("- 확인 필요: 예(절입/시간 경계 또는 출생시간 미상 — 확정 표현 금지, 참고용)")
+        A("- 세운·월운·용신·격국·조후·신살은 제공되지 않음(생성·추정 금지)")
+    A("")
+
     # 5. 기초 분석자료
     A("5. 기초 분석자료")
     if saju is None or insight is None:
@@ -641,6 +669,7 @@ _FORBIDDEN_TERMS = (
     "정인", "편인", "재성", "관성", "식상",
     "신강", "신약", "월령", "용신", "격국", "조후",
     "합충형파해", "납음", "공망", "신살", "12운성",
+    "대운", "세운", "월운",
 )
 
 
@@ -668,7 +697,8 @@ _OUTPUT_SELFCHECK = """[출력 전 내부 점검 — 고객 PDF에 출력하지 
 PDF를 만들기 전에 아래를 스스로 점검하고, 하나라도 위반이면 보고서를 다시 작성하세요.
 이 점검 과정과 결과는 고객 PDF 어디에도 넣지 않습니다.
 - 일상어 상품(전문가 검수 불필요)에서는 금지 전문용어가 본문·제목·요약·표·각주에 0개인가
-- 제공되지 않은 대운·세운·월운·용신·격국·신살을 새로 만들지 않았는가
+- 제공된 대운은 쉬운 말 해석의 내부 근거로만 쓰고, 간지 배열·'대운' 용어를 고객 본문에 그대로 내보내지 않았는가
+- 제공된 대운 외에 세운·월운·용신·격국·신살 등 미제공 값을 새로 만들지 않았는가
 - 제공되지 않은 책·고전·라이브러리·참고문헌을 인용하지 않았는가
 - '30일 행동'이 정확히 3개인가
 - 각 행동에 시작 시점·실행 빈도·확인 기준이 모두 있는가"""

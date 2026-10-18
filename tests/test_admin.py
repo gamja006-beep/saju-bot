@@ -551,11 +551,41 @@ class AdminViewerTest(unittest.TestCase):
         self.assertIn("고객 PDF에 출력하지 않음", report)
         self.assertIn("이 정확히 3개인가", report)                        # '30일 행동'이 정확히 3개인가
         self.assertIn("시작 시점·실행 빈도·확인 기준이 모두 있는가", report)
-        self.assertIn("제공되지 않은 대운·세운·월운·용신·격국·신살을 새로 만들지 않았는가", report)
+        self.assertIn("세운·월운·용신·격국·신살 등 미제공 값을 새로 만들지 않았는가", report)
 
     def test_no_fabricated_references_rule(self):
         report, _ = self._report_text(self._make_paid(payload=dict(self._FULL), product="DEEP"))
         self.assertIn("참고문헌·출처를 인용하거나 지어내지 않음", report)
+
+    # ---- 대운(大運) 내부 근거 + 금지어 ----
+    def test_report_includes_dae_un_internal_basis(self):
+        report, _ = self._report_text(self._make_paid(payload=dict(self._FULL), product="DEEP"))
+        self.assertIn("4-2. 대운(大運)", report)
+        self.assertIn("고객 본문·요약·표 비노출", report)
+        self.assertIn("방향:", report)
+        self.assertIn("대운 배열:", report)
+        self.assertIn("세운·월운·용신·격국·조후·신살은 제공되지 않음", report)
+        # 방향은 순행/역행 중 하나가 실제로 들어 있다
+        self.assertTrue(("순행" in report) or ("역행" in report))
+
+    def test_dae_un_time_unknown_no_start_age(self):
+        payload = dict(self._FULL)
+        payload.update({"birth_time": None, "birth_time_status": "unknown"})
+        report, _ = self._report_text(self._make_paid(payload=payload, product="DEEP"))
+        self.assertIn("출생시간 미상 — 시작 시점·시작나이 미제공", report)
+        self.assertIn("확인 필요: 예", report)
+
+    def test_dae_un_terms_forbidden_in_customer_body(self):
+        # 대운·세운·월운이 BASIC·DEEP 금지 전문용어 목록에 포함된다.
+        report, _ = self._report_text(self._make_paid(payload=dict(self._FULL), product="DEEP"))
+        self.assertIn("12운성, 대운, 세운, 월운", report)
+
+    def test_dae_un_section_has_no_pii_or_longitude(self):
+        report, _ = self._report_text(
+            self._make_paid(email="customer@example.com",
+                            payload=dict(self._FULL), pk="pk_secret_value", product="DEEP"))
+        for bad in ["customer@example.com", "126.978", "pk_secret_value", "encrypted_"]:
+            self.assertNotIn(bad, report)
 
     def test_one_paste_customer_data_wrapped_in_delimiters(self):
         # 고객 자료 1~6은 반드시 [고객 입력 시작]과 [고객 입력 끝] 사이에 위치한다.
