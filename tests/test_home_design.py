@@ -125,6 +125,22 @@ class HomeContentHonestyTest(unittest.TestCase):
         self.assertNotIn('class="info-card"', html)
         self.assertIn('href="/privacy"', html)
 
+    def test_home_has_clear_discovery_and_mobile_navigation(self):
+        html = _read("templates/index.html")
+        css = _read("static/home.css")
+        for frag in ('class="top-nav"', 'class="hero-status"',
+                     'class="hero-services"', 'class="mobile-dock"'):
+            self.assertIn(frag, html)
+        for target in ('href="#start"', 'href="#report"', 'href="#flow"'):
+            self.assertIn(target, html)
+        self.assertIn("position: fixed", css)
+        self.assertIn("color-scheme: light", css)
+
+    def test_reference_site_brand_and_claims_are_not_copied(self):
+        blob = _read("templates/index.html") + _read("static/home.css")
+        for copied in ("점신", "Jeomsin", "소름 돋는 미래 예측", "가장 정확한 사주 풀이"):
+            self.assertNotIn(copied, blob)
+
     def test_no_placeholders_or_verified_claims(self):
         html = _read("templates/index.html")
         for bad in ("[입력]", "검증 완료", "정확도 100", "100% 정확", "전문가가 모두"):

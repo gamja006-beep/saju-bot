@@ -11,6 +11,11 @@
   <div class="wrap">
     <header class="site-top">
       <a class="brand" href="/"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M78 8 C44 14 22 42 22 70 C22 100 48 118 78 114 C56 104 46 86 46 66 C46 42 58 22 78 8 Z" fill="#E3B65C"></path></svg>행운 사주풀이</a>
+      <nav class="top-nav" aria-label="주요 메뉴">
+        <a href="#start">무료 풀이</a>
+        <a href="#report">보고서</a>
+        <a href="#flow">이용 방법</a>
+      </nav>
       <button type="button" class="text-toggle" id="large-toggle" aria-pressed="false">큰 글씨</button>
     </header>
 
@@ -173,9 +178,17 @@
         </main>
       </div>
       <div class="hero-copy">
+        <div class="hero-status" aria-label="서비스 특징">
+          <span>무료 명식</span><span>담당자 검수</span><span>개인정보 최소 수집</span>
+        </div>
         <p class="hero-art-label">나를 읽는 첫 장</p>
         <h1>내 사주, 먼저 무료로 살펴보세요</h1>
         <p class="hero-lead">태어난 날과 계절에 담긴 네 기둥을 살펴보세요. 생년월일과 지역을 입력하면 명식과 성향 요약을 무료로 볼 수 있어요.</p>
+        <div class="hero-services" aria-label="풀이 유형 안내">
+          <a href="#start"><span aria-hidden="true">四</span><strong>종합 사주</strong><small>성향과 삶의 흐름</small></a>
+          <a href="#start"><span aria-hidden="true">問</span><strong>집중 풀이</strong><small>한 가지 고민을 깊게</small></a>
+          <a href="#start"><span aria-hidden="true">合</span><strong>궁합 풀이</strong><small>두 사람의 관계 이해</small></a>
+        </div>
         <div class="hero-preview" aria-label="무료 결과에서 볼 수 있는 내용">
           <p class="hero-preview-label">무료 결과 미리보기</p>
           <div class="pillar-preview" aria-hidden="true"><span>年<br>연</span><span>月<br>월</span><span>日<br>일</span><span>時<br>시</span></div>
@@ -240,6 +253,12 @@
       <p class="foot-note">본 서비스의 결과는 명리학 참고용이며 미래를 확정적으로 단정하지 않습니다.</p>
     </footer>
   </div>
+  <nav class="mobile-dock" aria-label="모바일 주요 메뉴">
+    <a href="/"><span aria-hidden="true">⌂</span>홈</a>
+    <a href="#start"><span aria-hidden="true">四</span>무료 풀이</a>
+    <a href="#report"><span aria-hidden="true">冊</span>보고서</a>
+    <a href="#flow"><span aria-hidden="true">?</span>이용 방법</a>
+  </nav>
   <script>window.PAY_CONFIG = {{ pay|tojson }};</script>
   {% if pay.enabled %}<script src="https://js.tosspayments.com/v2/standard"></script>{% endif %}
   <script src="/static/app.js"></script>
