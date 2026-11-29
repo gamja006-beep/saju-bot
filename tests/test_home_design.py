@@ -376,5 +376,102 @@ class PriceCanonicalTest(unittest.TestCase):
         self.assertNotIn("amount", js[a:b])
 
 
+class PurchaseFlowTest(unittest.TestCase):
+    """고민별 진입 카드 → 무료 결과 → 보고서 선택 안내(HENGUN_PURCHASE_FLOW_001)."""
+
+    def test_concern_cards_replace_type_links_and_map_to_existing_inputs(self):
+        html = _read("templates/index.html")
+        js = _read("static/app.js")
+        hero = html[html.index('class="hero-services"'):html.index('class="hero-preview"')]
+        for key, label, sub in (("work", "일과 직업", "나에게 맞는 일하는 방식"),
+                                ("love", "연애와 관계", "반복되는 관계 패턴"),
+                                ("self", "성향과 강점", "잘하는 것과 소모되는 것")):
+            self.assertIn('data-concern="%s"' % key, hero)
+            self.assertIn(label, hero)
+            self.assertIn(sub, hero)
+        self.assertEqual(hero.count('class="concern-card"'), 3)
+        self.assertNotIn("두 사람의 관계 이해", html)  # 미구현 두 사람 분석 홍보 제거
+        concerns = js[js.index("var CONCERNS"):js.index("var activeConcern")]
+        self.assertIn('topic: "직업"', concerns)
+        self.assertIn('topic: "애정"', concerns)
+        self.assertIn('type: "종합"', concerns)
+        # 카드 값은 실제 입력 요소에 존재해야 한다.
+        self.assertIn('name="topics" value="직업"', html)
+        self.assertIn('name="topics" value="애정"', html)
+        self.assertIn('name="consultation_type" value="종합"', html)
+
+    def test_concern_only_turns_on_and_never_resets_other_inputs(self):
+        js = _read("static/app.js")
+        seg = js[js.index("function applyConcern"):js.index("// 고민 입력(5단계) 건너뛰기")]
+        self.assertIn("input.checked = true", seg)
+        for bad in ("form.reset", ".checked = false", '.value = ""', "birth_date"):
+            self.assertNotIn(bad, seg, bad)
+        # 표시 문구는 실제 체크 상태에서 다시 계산된다.
+        self.assertIn("concernApplied(activeConcern)", js)
+        self.assertIn('id="concern-note"', _read("templates/index.html"))
+
+    def test_free_result_requests_ignore_stale_responses(self):
+        js = _read("static/app.js")
+        seg = js[js.index("function onEnter"):js.index("var started = false")]
+        self.assertIn("invalidateFreeResult();", seg)
+        self.assertIn("if (seq !== freeReqSeq) return;", seg)
+        inv = js[js.index("function invalidateFreeResult"):js.index("function onEnter")]
+        self.assertIn("lastSaju = null", inv)
+        self.assertIn("freeReqSeq++", inv)
+
+    def test_pair_type_notice_is_honest(self):
+        html = _read("templates/index.html")
+        self.assertIn("한 사람의 명식만 계산합니다", html)
+        self.assertIn("아직 제공하지 않습니다", html)
+
+    def test_skip_to_free_result_keeps_inputs_optional(self):
+        html = _read("templates/index.html")
+        js = _read("static/app.js")
+        step5 = html[html.index('data-step="5"'):html.index('data-step="6"')]
+        self.assertIn('id="skip-to-free"', step5)
+        self.assertIn("건너뛰고 무료 결과 보기", step5)
+        self.assertIn("구체적인 질문 (선택)", step5)
+        self.assertIn("관심 주제 (선택)", step5)
+        seg = js[js.index('var skipBtn'):js.index("// 큰 글씨")]
+        self.assertIn("show(6)", seg)
+        self.assertNotIn(".value =", seg)
+        # 무료 계산 요청 계약은 그대로(질문·상황 미전송).
+        fp = js[js.index("function freeResultPayload"):js.index("// 무료 결과 요청 순번")]
+        self.assertNotIn("question", fp)
+        self.assertNotIn("situation", fp)
+        for bad in ("1분 완성", "즉시 보고서"):
+            self.assertNotIn(bad, html + js)
+
+    def test_upsell_compares_free_basic_deep_in_one_area(self):
+        js = _read("static/app.js")
+        seg = js[js.index("function freeScope"):js.index("function syncPaidExtra")]
+        self.assertIn("무료 결과를 먼저 확인하고, 더 정리하고 싶은 내용이 있을 때 선택하세요.", seg)
+        self.assertEqual(seg.count('el("div", "cmp")'), 1)  # 비교 영역은 하나
+        self.assertIn("cmp.appendChild(freeCmpCard(ins));", seg)
+        self.assertIn("PDF 파일을 이메일로", js)
+        self.assertIn("upsellModeNote()", seg)
+        self.assertIn("보장하지 않아요", seg)
+        for bad in ("샘플", "미리보기 PDF", "질문 1회", "재상담", "전문가 검수", "합격", "대박"):
+            self.assertNotIn(bad, seg, bad)
+
+    def test_upsell_mode_note_follows_pay_config(self):
+        js = _read("static/app.js")
+        seg = js[js.index("function upsellModeNote"):js.index("function buildUpsellArea")]
+        self.assertIn("!cfg.enabled", seg)
+        self.assertIn('cfg.mode !== "live"', seg)
+        self.assertIn("결제 기능 준비 중", seg)
+        self.assertIn("테스트 결제 모드", seg)
+
+    def test_new_styles_present_and_scoped(self):
+        css = _read("static/home.css")
+        for frag in (".concern-card", ".concern-note", ".skip-box", ".cmp-card.cmp-free", ".cmp-deliver"):
+            self.assertIn(frag, css)
+        # 결제 성공/실패·법적 고지 화면은 새 클래스를 쓰지 않는다(공용 스타일 회귀 방지).
+        for rel in ("templates/payment_success.html", "templates/payment_fail.html", "templates/legal.html"):
+            body = _read(rel)
+            for cls in ("concern-", "skip-box", "cmp-"):
+                self.assertNotIn(cls, body)
+
+
 if __name__ == "__main__":
     unittest.main()

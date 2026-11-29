@@ -531,6 +531,7 @@ function cmpCard(pr, cls, scope, selectLabel) {
   var ul = el("ul", "cmp-scope");
   scope.forEach(function (s) { ul.appendChild(el("li", null, s)); });
   card.appendChild(ul);
+  card.appendChild(el("p", "cmp-deliver", "전달: 담당자 확인 후 PDF 파일을 이메일로 보내 드려요"));
   card.appendChild(el("p", "cmp-note", DELIVERY_NOTE));
   var btn = el("button", "btn primary cmp-btn", selectLabel);
   btn.type = "button";
@@ -543,11 +544,42 @@ function cmpCard(pr, cls, scope, selectLabel) {
   card.appendChild(btn);
   return card;
 }
+// 무료 카드: 지금 화면에 실제로 보여 준 항목만 적는다(renderFreeResult 와 같은 범위).
+function freeScope(ins) {
+  var s = [
+    "사주 명식(연·월·일·시주)과 시간·지역 보정 여부",
+    "성향 한 줄 요약, 타고난 강점, 관계 성향",
+    "조심하면 좋은 점과 오늘부터 적용할 제안",
+    "오행 분포"
+  ];
+  if (ins.topic_previews && ins.topic_previews.length) s.push("고른 관심 주제의 짧은 미리보기");
+  s.push("개인정보 없이 키워드만 담은 공유 이미지");
+  return s;
+}
+function freeCmpCard(ins) {
+  var card = el("div", "cmp-card cmp-free");
+  var head = el("div", "cmp-head");
+  head.appendChild(el("span", "cmp-name", "무료 결과"));
+  head.appendChild(el("span", "cmp-price", productById("free").price));
+  card.appendChild(head);
+  card.appendChild(el("div", "cmp-eta", "제공: 이 화면에서 바로 확인(지금 보신 내용)"));
+  var ul = el("ul", "cmp-scope");
+  freeScope(ins).forEach(function (s) { ul.appendChild(el("li", null, s)); });
+  card.appendChild(ul);
+  return card;
+}
+// 현재 결제 모드(disabled/test/live)에 맞춘 신청 안내. 서버가 내려 준 PAY_CONFIG 만 따른다.
+function upsellModeNote() {
+  var cfg = window.PAY_CONFIG || {};
+  if (!cfg.enabled) return "현재 결제 기능 준비 중이라 아직 주문을 받지 않아요. 보고서 구성은 미리 살펴볼 수 있어요.";
+  if (cfg.mode !== "live") return "현재 테스트 결제 모드이며 실판매는 아직 열지 않았어요.";
+  return "보고서를 고르면 다음 단계에서 수령 이메일과 신청 내용을 확인한 뒤 결제해요.";
+}
 function buildUpsellArea(ins) {
   var wrap = el("div", "fr-upsell");
   wrap.appendChild(el("h4", "fr-upsell-title", "여기까지 무료로 확인했어요"));
-  wrap.appendChild(el("p", "fr-note",
-    "무료 요약은 여기까지예요. 아래는 유료 보고서에서 더 깊이 다루는 범위와 예시 질문이에요."));
+  wrap.appendChild(el("p", "fr-lead",
+    "무료 결과를 먼저 확인하고, 더 정리하고 싶은 내용이 있을 때 선택하세요."));
 
   wrap.appendChild(el("h4", "fr-h", "보고서에서 더 살펴볼 수 있는 질문"));
   var qul = el("ul", "fr-q");
@@ -556,22 +588,31 @@ function buildUpsellArea(ins) {
   wrap.appendChild(el("p", "fr-note",
     "위 질문은 보고서에서 다루는 범위를 보여 주는 예시예요. 아직 개인별로 분석한 답이 아니에요."));
 
+  // 무료·BASIC·DEEP 를 한 비교 영역에서 보여 준다. 유료 범위는 보고서 작성 사양
+  // (admin._REPORT_SPECS BASIC/DEEP)에 있는 항목만 고객용 말로 옮긴다(혜택 추가 금지).
+  wrap.appendChild(el("h4", "fr-h", "무료 결과와 보고서 비교"));
   var cmp = el("div", "cmp");
+  cmp.appendChild(freeCmpCard(ins));
   cmp.appendChild(cmpCard(productById("basic_9900"), "cmp-basic", [
-    "명식(사주 네 기둥) 근거부터 차근차근 설명",
-    "타고난 성향과 강점 정리",
+    "한눈에 보는 요약과 핵심 성향·기질",
+    "타고난 강점과 잠재력",
     "관계·가족에서의 성향",
-    "오늘부터 해 볼 실천 제안",
+    "주의하면 좋은 점",
+    "오늘부터 해 볼 30일 행동 3가지",
     "연도별 장기 운세는 이 상품 범위가 아니에요"
   ], "기본 해석 선택"));
   cmp.appendChild(cmpCard(productById("deep_39000"), "cmp-deep", [
-    "기본 해석을 모두 포함",
-    "고른 관심 주제별로 더 자세히 분석",
-    "직접 쓴 질문·현재 상황을 명식 근거와 연결해 설명",
-    "상황에 맞춘 구체적인 현실 적용 제안",
-    "기간을 적었다면 그 기간의 흐름도 함께(안 적으면 임의로 만들지 않아요)"
+    "기본 해석 내용을 모두 포함",
+    "고른 관심 주제별 상세 분석",
+    "직접 쓴 질문·현재 상황에 대한 답과 명식 근거",
+    "구체적인 현실 적용 방안과 30일 행동 3가지",
+    "목차와 해석 근거 부록",
+    "적어 주신 기간은 질문의 맥락으로만 참고해요(그 시기의 결과를 단정하지 않아요)"
   ], "심층 보고서 선택"));
   wrap.appendChild(cmp);
+  wrap.appendChild(el("p", "fr-note", upsellModeNote()));
+  wrap.appendChild(el("p", "fr-note",
+    "보고서는 명리학 참고자료이며 취업·연애·수익 같은 결과를 보장하지 않아요."));
   return wrap;
 }
 
@@ -834,11 +875,25 @@ function freeResultPayload() {
   return p;
 }
 
+// 무료 결과 요청 순번. 입력을 바꾸고 다시 계산할 때 늦게 도착한 이전 응답이
+// 새 입력의 결과처럼 표시되거나 8단계 명식(lastSaju)에 섞이지 않게 한다.
+var freeReqSeq = 0;
+function invalidateFreeResult() {
+  freeReqSeq++;
+  lastSaju = null;
+  lastInsight = null;
+  var box = document.getElementById("free-result");
+  if (box) box.textContent = "";
+}
+
 function onEnter(n) {
   if (n === 6) {
     var box = document.getElementById("free-result");
+    invalidateFreeResult();  // 6단계는 들어올 때마다 현재 입력으로 다시 계산한다.
+    var seq = freeReqSeq;
     box.textContent = "결과를 준비하고 있어요...";
     fetchJSON("/free-insights", freeResultPayload()).then(function (res) {
+      if (seq !== freeReqSeq) return;  // 더 새 요청이 있거나 입력이 바뀜 → 이전 응답 무시
       if (res.ok && res.body.status === "ok") {
         lastSaju = res.body.saju;
         lastInsight = res.body.insight;
@@ -846,7 +901,7 @@ function onEnter(n) {
       } else {
         box.textContent = res.body.message || "입력을 확인해 주세요.";
       }
-    }).catch(function () { box.textContent = "오류가 발생했습니다."; });
+    }).catch(function () { if (seq === freeReqSeq) box.textContent = "오류가 발생했습니다."; });
   } else if (n === 7) {
     renderProducts();
   } else if (n === 8) {
@@ -871,6 +926,7 @@ function show(n) {
     current === 6 ? "입력한 정보로 계산한 무료 요약입니다." :
     current === 7 ? "무료 결과를 살펴본 뒤 필요한 보고서를 고르세요." :
     "입력 내용을 확인해 주세요.";
+  syncConcernNote();
   prevBtn.disabled = current === 1;
   nextBtn.style.display = current === TOTAL_STEPS ? "none" : "";
   // 무료 결과(6)·상품 선택(7)은 데스크톱에서 넓고 중앙에 배치한다(입력 단계는 그대로).
@@ -890,6 +946,80 @@ nextBtn.addEventListener("click", function () {
   if (current < TOTAL_STEPS) { started = true; show(current + 1); }
 });
 prevBtn.addEventListener("click", function () { if (current > 1) { started = true; show(current - 1); } });
+
+// ---- 고민별 진입(홈 카드) ----
+// 카드는 기존 입력값(관심 주제 체크박스·상담 유형 라디오)을 '켜기만' 한다. 출생정보·질문·
+// 다른 선택값은 지우지 않으며, 고객은 해당 단계에서 언제든 바꿀 수 있다. 표시 문구는 항상
+// 실제 입력 상태에서 다시 계산한다(체크를 풀면 표시도 사라짐). 브라우저 저장소·URL 미사용.
+var CONCERNS = {
+  work: { label: "일과 직업", topic: "직업", where: "5단계 관심 주제에 '직업'" },
+  love: { label: "연애와 관계", topic: "애정", where: "5단계 관심 주제에 '애정'" },
+  self: { label: "성향과 강점", type: "종합", where: "1단계 상담 유형에 '종합'" }
+};
+var activeConcern = null;
+function concernInput(c) {
+  return c.topic
+    ? form.querySelector('input[name="topics"][value="' + c.topic + '"]')
+    : form.querySelector('input[name="consultation_type"][value="' + c.type + '"]');
+}
+function concernApplied(key) {
+  var c = CONCERNS[key];
+  var input = c && concernInput(c);
+  return !!(input && input.checked);
+}
+function syncConcernNote() {
+  if (activeConcern && !concernApplied(activeConcern)) activeConcern = null;
+  var note = document.getElementById("concern-note");
+  if (note) {
+    if (activeConcern && current <= 5) {
+      var c = CONCERNS[activeConcern];
+      note.textContent = "선택한 관심사: " + c.label + " · " + c.where +
+        "이 선택되어 있어요. 해당 단계에서 바꿀 수 있어요.";
+      note.hidden = false;
+    } else {
+      note.textContent = "";
+      note.hidden = true;
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".concern-card"), function (b) {
+    b.setAttribute("aria-pressed", b.getAttribute("data-concern") === activeConcern ? "true" : "false");
+  });
+}
+function applyConcern(key) {
+  var c = CONCERNS[key];
+  if (!c) return;
+  var input = concernInput(c);
+  if (!input) return;
+  if (!input.checked) {
+    input.checked = true;
+    if (c.topic) invalidateFreeResult();  // 관심 주제는 무료 결과(주제 미리보기)에 반영된다.
+  }
+  activeConcern = key;
+  started = true;
+  // 결과·상품 단계에서 고르면 해당 선택이 있는 입력 단계로 돌아가 확인하게 한다.
+  // 입력 중(1~5단계)이면 단계를 유지해 작성 흐름을 끊지 않는다.
+  show(current >= 6 ? (c.topic ? 5 : 1) : current);
+}
+Array.prototype.forEach.call(document.querySelectorAll(".concern-card"), function (b) {
+  b.addEventListener("click", function () { applyConcern(b.getAttribute("data-concern")); });
+});
+Array.prototype.forEach.call(form.querySelectorAll('input[name="topics"]'), function (cb) {
+  cb.addEventListener("change", function () { invalidateFreeResult(); syncConcernNote(); });
+});
+Array.prototype.forEach.call(form.querySelectorAll('input[name="consultation_type"]'), function (r) {
+  r.addEventListener("change", syncConcernNote);
+});
+
+// 고민 입력(5단계) 건너뛰기: 입력값을 지우지 않고 무료 결과(6단계)로 바로 이동한다.
+// 관심 주제·질문·현재 상황이 비어 있어도 무료 계산은 출생정보만으로 동작한다.
+var skipBtn = document.getElementById("skip-to-free");
+if (skipBtn) {
+  skipBtn.addEventListener("click", function () {
+    if (!validateStep(5)) return;
+    started = true;
+    show(6);
+  });
+}
 
 // 큰 글씨: 화면에서만 바꾼다(브라우저 저장소 미사용, 새로고침하면 기본 크기).
 var largeToggle = document.getElementById("large-toggle");

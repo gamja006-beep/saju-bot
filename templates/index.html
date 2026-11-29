@@ -26,6 +26,7 @@
             <p class="form-kicker" id="form-phase-label">무료 사주 입력</p>
             <h2>나의 사주 살펴보기</h2>
             <p class="sub" id="form-sub">먼저 상담 유형을 고르고 다음 단계에서 출생정보를 입력하세요.</p>
+            <p class="concern-note" id="concern-note" aria-live="polite" hidden></p>
             <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
             <p class="step-label" id="step-label">1 / 8</p>
           </header>
@@ -39,6 +40,7 @@
           <label class="choice"><input type="radio" name="consultation_type" value="집중"><span>집중</span></label>
           <label class="choice"><input type="radio" name="consultation_type" value="궁합"><span>궁합</span></label>
         </div>
+        <p class="hint" id="pair-hint">궁합을 골라도 현재는 입력하신 한 사람의 명식만 계산합니다. 상대방 출생정보 입력과 두 사람 비교 분석은 아직 제공하지 않습니다.</p>
         <label class="field">별칭 (선택)
           <input type="text" name="alias" maxlength="50" placeholder="예: 바다">
         </label>
@@ -101,7 +103,11 @@
       <!-- STEP 5: 궁금한 내용 -->
       <section class="step" data-step="5" hidden>
         <h2>5. 궁금한 내용</h2>
-        <p class="label">관심 주제</p>
+        <div class="skip-box">
+          <p class="hint">이 단계는 모두 선택 사항이에요. 비워 두어도 무료 결과를 볼 수 있어요. 구체적인 질문·현재 상황은 유료 보고서를 신청할 때만 쓰입니다.</p>
+          <button type="button" id="skip-to-free" class="btn ghost skip-btn">건너뛰고 무료 결과 보기</button>
+        </div>
+        <p class="label">관심 주제 (선택)</p>
         <div class="choices wrap" id="topics">
           <label class="choice sm"><input type="checkbox" name="topics" value="재물"><span>재물</span></label>
           <label class="choice sm"><input type="checkbox" name="topics" value="직업"><span>직업</span></label>
@@ -110,7 +116,7 @@
           <label class="choice sm"><input type="checkbox" name="topics" value="학업"><span>학업</span></label>
           <label class="choice sm"><input type="checkbox" name="topics" value="가족"><span>가족</span></label>
         </div>
-        <label class="field">구체적인 질문
+        <label class="field">구체적인 질문 (선택)
           <textarea name="question" maxlength="2000" rows="3" placeholder="예: 올해 이직해도 될까요?"></textarea>
         </label>
         <label class="field">현재 상황 (선택)
@@ -184,10 +190,12 @@
         <p class="hero-art-label">나를 읽는 첫 장</p>
         <h1>내 사주, 먼저 무료로 살펴보세요</h1>
         <p class="hero-lead">태어난 날과 계절에 담긴 네 기둥을 살펴보세요. 생년월일과 지역을 입력하면 명식과 성향 요약을 무료로 볼 수 있어요.</p>
-        <div class="hero-services" aria-label="풀이 유형 안내">
-          <a href="#start"><span aria-hidden="true">四</span><strong>종합 사주</strong><small>성향과 삶의 흐름</small></a>
-          <a href="#start"><span aria-hidden="true">問</span><strong>집중 풀이</strong><small>한 가지 고민을 깊게</small></a>
-          <a href="#start"><span aria-hidden="true">合</span><strong>궁합 풀이</strong><small>두 사람의 관계 이해</small></a>
+        <div class="hero-services" role="group" aria-label="고민별로 시작하기">
+          <p class="hero-services-label">어떤 고민부터 살펴볼까요?</p>
+          <button type="button" class="concern-card" data-concern="work" aria-pressed="false"><span aria-hidden="true">業</span><strong>일과 직업</strong><small>나에게 맞는 일하는 방식</small></button>
+          <button type="button" class="concern-card" data-concern="love" aria-pressed="false"><span aria-hidden="true">緣</span><strong>연애와 관계</strong><small>반복되는 관계 패턴</small></button>
+          <button type="button" class="concern-card" data-concern="self" aria-pressed="false"><span aria-hidden="true">性</span><strong>성향과 강점</strong><small>잘하는 것과 소모되는 것</small></button>
+          <p class="hero-services-hint">고르면 입력 화면에 관심사가 표시되고, 입력 중에도 언제든 바꿀 수 있어요.</p>
         </div>
         <div class="hero-preview" aria-label="무료 결과에서 볼 수 있는 내용">
           <p class="hero-preview-label">무료 결과 미리보기</p>
