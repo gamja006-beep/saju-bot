@@ -454,6 +454,16 @@ class PurchaseFlowTest(unittest.TestCase):
         for bad in ("샘플", "미리보기 PDF", "질문 1회", "재상담", "전문가 검수", "합격", "대박"):
             self.assertNotIn(bad, seg, bad)
 
+    def test_deep_compare_does_not_promise_appendix(self):
+        # DEEP 작성 지침은 '기술 근거 부록'을 금지한다(EXPERT 만 허용). 비교 안내도 부록을 약속하지 않는다.
+        import admin
+        js = _read("static/app.js")
+        deep = js[js.index('cmpCard(productById("deep_39000")'):js.index('"심층 보고서 선택"')]
+        self.assertNotIn("부록", deep)
+        self.assertIn("목차와 쉬운 말로 정리한 해석", deep)
+        guide = admin._easy_language_guide(admin._REPORT_SPECS["DEEP"])
+        self.assertIn("'기술 근거 부록'을 만들지 말고", guide)
+
     def test_upsell_mode_note_follows_pay_config(self):
         js = _read("static/app.js")
         seg = js[js.index("function upsellModeNote"):js.index("function buildUpsellArea")]
