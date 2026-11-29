@@ -464,6 +464,21 @@ class PurchaseFlowTest(unittest.TestCase):
         guide = admin._easy_language_guide(admin._REPORT_SPECS["DEEP"])
         self.assertIn("'기술 근거 부록'을 만들지 말고", guide)
 
+    def test_mobile_shows_concern_cards_before_form(self):
+        # 모바일(767px 이하)에서만 소개 영역(고민 카드 포함)을 입력폼 위로 올리고 긴 소개는 접는다.
+        css = _read("static/home.css")
+        html = _read("templates/index.html")
+        mobile = css[css.index("/* 모바일에서도 다음 행동이 항상 보이도록"):css.index("@media (max-width: 360px)")]
+        self.assertIn(".hero-copy { order: -1;", mobile)
+        self.assertIn(".hero-lead, .hero-preview", mobile)
+        self.assertNotIn(".hero-services { display: none", mobile)
+        self.assertNotIn("order: -1", css[:css.index("/* 모바일에서도 다음 행동이 항상 보이도록")])  # PC 배치 유지
+        # 같은 카드 DOM 재사용: 카드·안내 요소는 한 번만 존재한다.
+        self.assertEqual(html.count('class="concern-card"'), 3)
+        self.assertEqual(html.count('id="concern-note"'), 1)
+        # DOM 순서(입력폼 → 소개)는 그대로다(PC 2단 배치).
+        self.assertLess(html.index('class="hero-form"'), html.index('class="hero-copy"'))
+
     def test_upsell_mode_note_follows_pay_config(self):
         js = _read("static/app.js")
         seg = js[js.index("function upsellModeNote"):js.index("function buildUpsellArea")]

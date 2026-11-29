@@ -330,6 +330,12 @@ table.pillars .ko { font-size: .8rem; color: var(--muted); }
   .hero { padding-top: 1rem; }
   .hero-copy { min-height: 0; padding: 1.1rem; }
   .hero-copy h1 { font-size: 1.65rem; }
+  /* 모바일: 고민 카드(같은 DOM)를 입력폼보다 먼저 보이게 소개 영역을 위로 올리고,
+     긴 소개 요소는 접어 입력폼이 지나치게 밀리지 않게 한다. PC 배치는 그대로. */
+  .hero-copy { order: -1; padding: 1rem 1rem .9rem; }
+  .hero-copy h1 { font-size: 1.3rem; margin-bottom: .5em; }
+  .hero-status, .hero-art-label, .hero-lead, .hero-preview, .hero-footnote, .hero-delivery { display: none; }
+  .hero-services { margin: 0; }
   .hero-preview { margin-top: 1rem; }
   .mobile-dock { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid;
     grid-template-columns: repeat(4, minmax(0,1fr)); min-height: 68px; padding: .4rem max(.35rem, env(safe-area-inset-right)) max(.4rem, env(safe-area-inset-bottom)) max(.35rem, env(safe-area-inset-left));
