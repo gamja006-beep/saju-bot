@@ -498,5 +498,72 @@ class PurchaseFlowTest(unittest.TestCase):
                 self.assertNotIn(cls, body)
 
 
+class ReadabilityStepsTest(unittest.TestCase):
+    """HENGUN_UI_READABILITY_003: 입력 영역 글꼴·크기, 중복 제목, 8단계 묶음·수정 이동, 무료/유료 분기."""
+
+    def test_form_uses_system_sans_scoped_to_home_form(self):
+        css = _read("static/home.css")
+        block = css[css.index("/* ---- 입력·결과 영역(1~8단계) 가독성"):]
+        self.assertIn('--ui-sans: -apple-system', block)
+        self.assertIn('"Apple SD Gothic Neo", "Malgun Gothic"', block)
+        self.assertIn(".hero-form h2, .hero-form h3, .hero-form h4", block)
+        # 새 규칙은 모두 홈 입력 영역(.hero-form)·8단계 묶음에만 적용한다(공용 .app/.summary/.srow 직접 변경 금지).
+        body = re.sub(r"/\*.*?\*/", "", block, flags=re.S)
+        body = re.sub(r"@media[^{]*\{", "", body)
+        selectors = [sel.strip() for chunk in re.findall(r"([^{}]+)\{", body) for sel in chunk.split(",")]
+        self.assertTrue(selectors)
+        for sel in selectors:
+            if sel.startswith("--") or not sel:
+                continue
+            self.assertTrue(sel.startswith((".hero-form", ".form-head", ".sgroup", ".free-actions")), sel)
+        # 로고·대표 제목의 명조체는 유지한다.
+        self.assertIn('.brand { display: inline-flex; align-items: center; gap: .6rem; font-family: "Noto Serif KR"', css)
+        self.assertIn('h1, h2, h3, h4 { font-family: "Noto Serif KR"', css)
+
+    def test_hidden_attribute_wins_and_minimum_sizes(self):
+        css = _read("static/home.css")
+        self.assertIn(".hero-form [hidden] { display: none !important; }", css)
+        self.assertIn(".hero-form .fr-label, .hero-form .badge, .hero-form .cmp-note", css)
+        self.assertIn(".hero-form .edit-btn { flex: 0 0 auto; min-height: 48px;", css)
+
+    def test_duplicate_form_heading_removed(self):
+        html = _read("templates/index.html")
+        self.assertNotIn("<h2>나의 사주 살펴보기</h2>", html)
+        head = html[html.index('class="form-head"'):html.index('class="progress"')]
+        self.assertIn('id="form-phase-label"', head)
+        self.assertIn('id="step-label"', head)
+
+    def test_step8_groups_edit_and_free_paid_split(self):
+        js = _read("static/app.js")
+        seg = js[js.index("function goEdit"):js.index("function orderPayload")]
+        for title in ('confirmGroup("출생정보")', 'confirmGroup("관심사")', 'confirmGroup("선택 상품")'):
+            self.assertIn(title, seg)
+        self.assertIn('if (val("alias")) gBirth.appendChild(editRow("별칭"', seg)
+        self.assertNotIn("(미입력)", seg)
+        for label, step in (("출생 정보", 2), ("출생시간 상태", 3), ("출생 지역", 4),
+                            ("상담 유형", 1), ("관심 주제", 5), ("선택 상품", 7), ("수령 이메일", 7)):
+            self.assertIn('editRow("%s"' % label, seg)
+            self.assertIn(", %d)" % step, seg[seg.index('editRow("%s"' % label):][:120])
+        # goEdit 은 단계 이동만 하고 값을 지우지 않는다.
+        go = js[js.index("function goEdit"):js.index("function editRow")]
+        self.assertNotIn(".value =", go)
+        self.assertNotIn("selectedProduct =", go)
+        # 무료: 발송 기간·결제 전 안내 제외, 화면 확인 + 두 버튼
+        free = seg[seg.index("} else {\n    gProd"):seg.index("box.appendChild(gProd)")]
+        self.assertIn("화면에서 바로 확인", free)
+        self.assertIn("termsHint.hidden = !paid", seg)
+        self.assertIn('"btn primary", "무료 결과 다시 보기"', seg)
+        self.assertIn('"btn ghost", "입력 수정"', seg)
+        # 유료: 전달기한·전달 안내·이메일·동의·결제 진입 제한 유지
+        self.assertIn('row("예상 발송 기간", etaText(pr))', seg)
+        self.assertIn('el("p", "fr-note", DELIVERY_NOTE)', seg)
+        self.assertIn("agree-cross-border", seg)
+        self.assertIn("isHeldLive(selectedProduct)", seg)
+        html = _read("templates/index.html")
+        self.assertIn('id="pay-terms-hint"', html)
+        step8 = html[html.index('data-step="8"'):html.index('<div class="nav">')]
+        self.assertIn('class="disclaimer"', step8)   # 정확도 한계 고지는 항상 표시
+
+
 if __name__ == "__main__":
     unittest.main()

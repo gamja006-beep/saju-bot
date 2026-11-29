@@ -23,12 +23,13 @@
       <div class="hero-form" id="start" tabindex="-1" aria-label="무료 사주 입력 영역">
         <main class="app">
           <header class="top">
-            <p class="form-kicker" id="form-phase-label">무료 사주 입력</p>
-            <h2>나의 사주 살펴보기</h2>
+            <div class="form-head">
+              <p class="form-kicker" id="form-phase-label">무료 사주 입력</p>
+              <p class="step-label" id="step-label">1 / 8</p>
+            </div>
+            <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
             <p class="sub" id="form-sub">먼저 상담 유형을 고르고 다음 단계에서 출생정보를 입력하세요.</p>
             <p class="concern-note" id="concern-note" aria-live="polite" hidden></p>
-            <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
-            <p class="step-label" id="step-label">1 / 8</p>
           </header>
 
     <form id="intake" novalidate>
@@ -171,7 +172,7 @@
           본 결과는 명리학 참고용이며 미래를 확정적으로 단정하지 않습니다.
           한국 음력은 KASI 기준이나 전체 정확성은 독립 검증 전까지 확정되지 않았습니다.
         </p>
-        <p class="hint">결제 전에 <a href="/terms" target="_blank" rel="noopener">이용약관</a>과 <a href="/refund" target="_blank" rel="noopener">환불 안내</a>를 확인해 주세요.</p>
+        <p class="hint" id="pay-terms-hint">결제 전에 <a href="/terms" target="_blank" rel="noopener">이용약관</a>과 <a href="/refund" target="_blank" rel="noopener">환불 안내</a>를 확인해 주세요.</p>
         <div id="complete-area"></div>
       </section>
 

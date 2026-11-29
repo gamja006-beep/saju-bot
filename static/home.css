@@ -370,3 +370,43 @@ table.pillars .ko { font-size: .8rem; color: var(--muted); }
 .biz dd { margin: 0; word-break: break-word; }
 .foot a { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 480px) { .biz { grid-template-columns: 1fr; } .biz dd { margin-bottom: .5rem; } }
+
+/* ---- 입력·결과 영역(1~8단계) 가독성: 홈 입력 영역(.hero-form)에만 적용한다 ----
+   로고·대표 제목(h1)의 명조체는 그대로 두고, 입력·설명·표·버튼·단계 제목은 시스템 고딕체로 통일한다.
+   결제 성공/실패·법적 고지 화면(.app 공용)은 .hero-form 이 없으므로 영향받지 않는다. */
+.hero-form {
+  --ui-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕",
+    "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+  font-family: var(--ui-sans);
+}
+.hero-form h2, .hero-form h3, .hero-form h4,
+.hero-form button, .hero-form input, .hero-form select, .hero-form textarea { font-family: var(--ui-sans); }
+/* hidden 속성이 .field/.check 의 display 규칙에 덮이지 않게 한다(예: '대략 범위'·윤달이 항상 보이던 문제). */
+.hero-form [hidden] { display: none !important; }
+.form-head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .45rem; }
+.form-head .form-kicker, .form-head .step-label { margin: 0; }
+.form-head .step-label { font-weight: 700; white-space: nowrap; }
+.hero-form .top .sub { margin: .55rem 0 .9rem; }
+.hero-form .step h2 { font-size: 1.3rem; font-weight: 800; margin: 0 0 .9rem; }
+/* 보조 설명 14px 이상(320px 기준 html 17px × .85rem ≈ 14.5px), 본문 16px 이상 */
+.hero-form .fr-label, .hero-form .badge, .hero-form .cmp-note, .hero-form .disclaimer, .hero-form .fr-disclaimer,
+.hero-form table.pillars th, .hero-form table.pillars .ko { font-size: .85rem; }
+.hero-form .product .desc, .hero-form .cmp-scope li,
+.hero-form .fr-warn, .hero-form .paid-notice { font-size: .95rem; }
+/* 입력 항목 간격 일관(1rem) */
+.hero-form .label, .hero-form .field, .hero-form .check { margin-top: 1rem; }
+.hero-form .row input { flex: 1 1 0; min-width: 0; }
+/* 8단계: 출생정보·관심사·선택 상품 묶음 + 항목별 수정 */
+.hero-form #confirm.summary { border: 0; border-radius: 0; overflow: visible; display: flex; flex-direction: column; gap: .8rem; }
+.sgroup { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
+.sgroup-title { margin: 0; padding: .6rem .9rem; background: var(--surface); border-bottom: 1px solid var(--line);
+  font-size: 1rem; font-weight: 800; }
+/* 그룹 안 행: 항목명 위·값 아래, 수정 버튼은 오른쪽(좁은 화면에서도 값이 잘게 줄바꿈되지 않게) */
+.sgroup .srow { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .7rem; row-gap: .1rem; align-items: center; }
+.sgroup .sk { grid-column: 1; }
+.sgroup .sv { grid-column: 1; }
+.sgroup .edit-btn { grid-column: 2; grid-row: 1 / span 2; }
+.sgroup .fr-note { margin: 0; padding: .5rem .9rem; border-bottom: 1px solid var(--line); }
+.hero-form .edit-btn { flex: 0 0 auto; min-height: 48px; padding: 0 .9rem; font-size: .95rem; }
+.free-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+.free-actions .btn { flex: 1 1 12rem; }

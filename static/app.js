@@ -702,9 +702,29 @@ function row(label, value) {
   r.appendChild(el("span", "sv", value));
   return r;
 }
+// 항목별 '수정' → 해당 입력 단계로 이동만 한다(입력값·선택 상품·이메일은 그대로 유지).
+function goEdit(step) {
+  started = true;
+  show(step);
+}
+function editRow(label, value, step) {
+  var r = row(label, value);
+  var b = el("button", "btn ghost edit-btn", "수정");
+  b.type = "button";
+  b.setAttribute("aria-label", label + " 수정");
+  b.addEventListener("click", function () { goEdit(step); });
+  r.appendChild(b);
+  return r;
+}
+function confirmGroup(title) {
+  var g = el("section", "sgroup");
+  g.appendChild(el("h3", "sgroup-title", title));
+  return g;
+}
 function renderConfirm() {
   var box = document.getElementById("confirm");
   var pr = productById(selectedProduct);
+  var paid = isPaid(selectedProduct);
   var cal = checked("calendar") === "lunar" ? "음력" : "양력";
   var leap = form.elements["is_leap_month"].checked ? " (윤달)" : "";
   var birth = cal + " " + (val("birth_date") || "-") + leap + " · " + checked("gender");
@@ -713,29 +733,42 @@ function renderConfirm() {
   var topics = topicsSelected();
 
   box.textContent = "";
-  box.appendChild(row("별칭", val("alias") || "(미입력)"));
-  box.appendChild(row("상담 유형", checked("consultation_type")));
-  box.appendChild(row("출생 정보", birth));
-  box.appendChild(row("출생시간 상태", timeStatusLabel()));
-  box.appendChild(row("출생 지역", region));
-  box.appendChild(row("관심 주제", topics.length ? topics.join(", ") : "(선택 안 함)"));
-  box.appendChild(row("선택 상품", pr.name + " · " + pr.price));
-  box.appendChild(row("제공 방식", pr.method));
-  box.appendChild(row("예상 발송 기간", etaText(pr)));
-  if (isPaid(selectedProduct)) {
-    box.appendChild(el("p", "fr-note", DELIVERY_NOTE));
-  }
-  if (isPaid(selectedProduct)) {
-    box.appendChild(row("수령 이메일", maskEmail(emailValue())));
-  }
-
+  // 1) 출생정보: 별칭은 입력했을 때만 보여 준다.
+  var gBirth = confirmGroup("출생정보");
+  if (val("alias")) gBirth.appendChild(editRow("별칭", val("alias"), 1));
+  gBirth.appendChild(editRow("출생 정보", birth, 2));
+  gBirth.appendChild(editRow("출생시간 상태", timeStatusLabel(), 3));
+  gBirth.appendChild(editRow("출생 지역", region, 4));
   if (lastSaju && lastSaju.pillars) {
     var p = lastSaju.pillars;
     var four = [p.year, p.month, p.day, p.time].map(function (x) { return x ? x.ganzhi : "미상"; }).join(" ");
     var gzRow = row("무료 명식", four);
     gzRow.lastChild.className = "sv gz-line";
-    box.appendChild(gzRow);
+    gBirth.appendChild(gzRow);
   }
+  box.appendChild(gBirth);
+
+  // 2) 관심사
+  var gTopic = confirmGroup("관심사");
+  gTopic.appendChild(editRow("상담 유형", checked("consultation_type"), 1));
+  gTopic.appendChild(editRow("관심 주제", topics.length ? topics.join(", ") : "(선택 안 함)", 5));
+  box.appendChild(gTopic);
+
+  // 3) 선택 상품: 무료는 화면 제공만 안내하고, 유료만 전달기한·이메일을 보여 준다.
+  var gProd = confirmGroup("선택 상품");
+  gProd.appendChild(editRow("선택 상품", pr.name + " · " + pr.price, 7));
+  if (paid) {
+    gProd.appendChild(row("제공 방식", pr.method));
+    gProd.appendChild(row("예상 발송 기간", etaText(pr)));
+    gProd.appendChild(el("p", "fr-note", DELIVERY_NOTE));
+    gProd.appendChild(editRow("수령 이메일", maskEmail(emailValue()), 7));
+  } else {
+    gProd.appendChild(row("제공 방식", "화면에서 바로 확인"));
+  }
+  box.appendChild(gProd);
+  // 결제 전 약관·환불 안내는 유료일 때만(무료는 결제가 없다). 정확도 한계 고지는 항상 유지.
+  var termsHint = document.getElementById("pay-terms-hint");
+  if (termsHint) termsHint.hidden = !paid;
 
   // 완료 영역
   var area = document.getElementById("complete-area");
@@ -769,9 +802,18 @@ function renderConfirm() {
         "<button type=\"button\" class=\"btn primary\" disabled>결제 기능 준비 중</button>";
     }
   } else {
-    // 무료: 중복 완료 버튼/문구 없이, 요약 화면으로 안내만 한다.
-    area.innerHTML = "";
-    area.appendChild(el("p", "fr-note", "무료 사주 요약은 '6단계 무료 사주 요약'에서 다시 보고 공유할 수 있어요."));
+    // 무료: 결제 안내 없이 결과 다시 보기(주)·입력 수정(보조)만 제공한다.
+    area.textContent = "";
+    var acts = el("div", "free-actions");
+    var again = el("button", "btn primary", "무료 결과 다시 보기");
+    again.type = "button";
+    again.addEventListener("click", function () { goEdit(6); });
+    var edit = el("button", "btn ghost", "입력 수정");
+    edit.type = "button";
+    edit.addEventListener("click", function () { goEdit(1); });
+    acts.appendChild(again);
+    acts.appendChild(edit);
+    area.appendChild(acts);
   }
 }
 
